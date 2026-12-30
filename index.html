@@ -753,13 +753,14 @@ const box = (w, h, d, mat, x, y, z, parent) => { const m = new THREE.Mesh(new TH
 
 
 // ── productos reales de Sin Pausa (vasos con domo, hamburguesa, wrap) — recreación animada
-function cupLabel(cream) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
-  if (LOGOB) { const h = 248, w = h * LOGOB.width / LOGOB.height; x.drawImage(LOGOB, 256 - w / 2, 4, w, h); if (cream) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#FFF3DC'; x.fillRect(0, 0, 512, 256); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+function cupLabel(cream, asp) {
+  const ch = 640, cw = Math.round(ch * asp), c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+  if (LOGOB) { const s = Math.min(cw * .92 / LOGOB.width, ch * .94 / LOGOB.height), w = LOGOB.width * s, h = LOGOB.height * s; x.imageSmoothingQuality = 'high'; x.drawImage(LOGOB, (cw - w) / 2, (ch - h) / 2, w, h); if (cream) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#FFF3DC'; x.fillRect(0, 0, cw, ch); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 function logoBand(rTop, rBot, h, y, cream) {
-  const l = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 32, 1, true, -.95, 1.9), new THREE.MeshStandardMaterial({ map: cupLabel(cream), roughness: .5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const arc = 2.1, asp = arc * (rTop + rBot) / 2 / h;
+  const l = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 40, 1, true, -arc / 2, arc), new THREE.MeshStandardMaterial({ map: cupLabel(cream, asp), roughness: .5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   l.position.y = y; return l;
 }
 function decor(o, k) {
@@ -784,7 +785,7 @@ function makeDomeCup(liq, kind) {
   const drink = new THREE.Mesh(new THREE.CylinderGeometry(rt * .96, rb * .96, H * .82, 40), std(liq, .35, 0, { emissive: liq, emissiveIntensity: .35 })); drink.position.y = H * .43; w.add(drink);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(rt + .01, .03, 8, 40), std(0xffffff, .2)); rim.rotation.x = Math.PI / 2; rim.position.y = H; w.add(rim);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(rt, 32, 16, 0, Math.PI * 2, 0, Math.PI * .5), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .28, roughness: .04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })); dome.scale.y = .8; dome.position.y = H; w.add(dome);
-  w.add(logoBand(rt * .9 + .035, rb * .9 + .035, .95, H * .46, kind === 'frappe'));
+  { const yc = H * .46, hh = .95, rr = y => rb + (y / H) * (rt - rb) + .022; w.add(logoBand(rr(yc + hh / 2), rr(yc - hh / 2), hh, yc, kind === 'frappe')); }
   if (kind === 'frappe') {
     const sw = new THREE.Mesh(new THREE.TorusKnotGeometry(.28, .12, 64, 10, 2, 3), std(0xF2E1C2, .5)); sw.rotation.x = Math.PI / 2; sw.position.y = H + .02; sw.scale.set(1, 1, .9); w.add(sw);
     const dr = new THREE.Mesh(new THREE.TorusGeometry(.34, .03, 8, 30), std(0x8a4b1d, .3)); dr.rotation.x = Math.PI / 2; dr.position.y = H + .2; w.add(dr);
@@ -812,12 +813,12 @@ function makeBurgerPlate() {
 function makeHero() {
   const g = new THREE.Group(); const items = [];
   const add = (o, x, y, z, s, ph) => { o.scale.setScalar(s); o.position.set(x, y, z); g.add(o); items.push({ o, x, y, ph }); return o; };
-  add(makeDomeCup(0xB0703A, 'frappe'), 1.25, -.5, -.3, .66, 2.6);
-  add(makeDomeCup(0xFFB61E, 'yellow'), 2.1, -.5, 0, .66, 0.6);
-  add(makeDomeCup(0xB9E04A, 'green'), 2.95, -.5, -.2, .66, 1.4);
-  add(makeHotCup(), 3.75, -.5, .2, .62, 0.8);
-  add(makeBurgerPlate(), 1.15, -1.2, 1.25, .24, 3.5);
-  add(makeWrapPlate(), 3.0, -1.15, 1.25, .3, 4.5);
+  add(makeDomeCup(0xB0703A, 'frappe'), 1.0, -.5, -.3, .62, 2.6);
+  add(makeDomeCup(0xFFB61E, 'yellow'), 2.0, -.5, 0, .62, 0.6);
+  add(makeDomeCup(0xB9E04A, 'green'), 3.0, -.5, -.2, .62, 1.4);
+  add(makeHotCup(), 3.95, -.5, .2, .6, 0.8);
+  add(makeBurgerPlate(), .9, -1.2, 1.25, .24, 3.5);
+  add(makeWrapPlate(), 3.0, -1.15, 1.35, .3, 4.5);
   const l1 = new THREE.PointLight(0xffd9a0, 18, 12, 1.6); l1.position.set(1.5, 1.6, 1.8); g.add(l1);
   const l2 = new THREE.PointLight(0xF5B82E, 8, 10, 1.6); l2.position.set(4.5, .4, 1); g.add(l2);
   g.userData.items = items; return g;
@@ -969,7 +970,7 @@ async function setup({ scene, renderer }) {
   const N = 120, pg = new THREE.BufferGeometry(), pp = new Float32Array(N * 3), seed = [];
   for (let i = 0; i < N; i++) { pp[i * 3] = (Math.random() - .5) * 12; pp[i * 3 + 1] = FLOOR + Math.random() * 4; pp[i * 3 + 2] = ZB + Math.random() * depth; seed.push(Math.random()); }
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); const dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: gt, size: .22, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending })); I.add(dust);
-  const hero = makeHero(); hero.position.set(.9, 3.15, 16.4); scene.add(hero);
+  const hero = makeHero(); hero.position.set(.45, 3.15, 16.4); scene.add(hero);
   S = { W, doors, hero, bulbs, props, pausito, dust, pp, seed, steam: null };
 }
 
@@ -1003,7 +1004,7 @@ function frame({ dt, time, pointer, reduced, camera }) {
   S.props.forEach((o, i) => { o.rotation.y = time * .4 * mv + i; const u = o.userData; if (u && u.bolt) { u.by ??= u.bolt.position.y; u.bolt.position.y = u.by + (mv ? Math.sin(time * 2 + i) * .08 : 0); u.bolt.rotation.y = time * 1.2 * mv; } });
   { const op = sm(.14, .24, p); S.doors[0].rotation.y = op * 1.5; S.doors[1].rotation.y = -op * 1.5; }
   { const h = S.hero, k = 1 - sm(.015, .075, p); h.visible = k > .01; h.scale.setScalar(Math.max(.001, k * .7)); const nar = S.asp < 1, sx = nar ? .55 : 1;
-    h.userData.items.forEach(({ o, x, y, ph }) => { o.position.x = nar ? (x - 2.4) * .6 : x; o.position.y = y + (mv ? Math.sin(time * 1.3 + ph) * .09 : 0); o.rotation.y = mv ? Math.sin(time * .7 + ph) * .55 : 0; o.userData.bolt && (o.userData.bolt.rotation.y = time * 2); (o.userData.steam || []).forEach((s, j) => { const u = ((time * .4 + j * .33) % 1); s.position.y = 1.5 + u * 1.1; s.material.opacity = .26 * (1 - u); s.scale.setScalar(1 + u * 1.6); }); }); h.rotation.y = -p * 3; }
+    h.userData.items.forEach(({ o, x, y, ph }) => { o.position.x = nar ? (x - 2.4) * .6 : x; o.position.y = y + (mv ? Math.sin(time * 1.3 + ph) * .09 : 0); o.rotation.y = -Math.atan2(h.position.x + .7 * (nar ? (x - 2.4) * .6 : x), 4.6) + (mv ? Math.sin(time * .7 + ph) * .14 : 0); o.userData.bolt && (o.userData.bolt.rotation.y = time * 2); (o.userData.steam || []).forEach((s, j) => { const u = ((time * .4 + j * .33) % 1); s.position.y = 1.5 + u * 1.1; s.material.opacity = .26 * (1 - u); s.scale.setScalar(1 + u * 1.6); }); }); h.rotation.y = -p * 3; }
   if (S.pausito) { S.pausito.position.y = FLOOR + 1.9 + (mv ? Math.abs(Math.sin(time * 2)) * .12 : 0); S.pausito.visible = p > .8; }
   for (let i = 0; i < S.seed.length; i++) { S.pp[i * 3 + 1] += mv * dt * .05 * (.4 + S.seed[i]); if (S.pp[i * 3 + 1] > FLOOR + 4.2) S.pp[i * 3 + 1] = FLOOR; }
   S.dust.geometry.attributes.position.needsUpdate = true;
